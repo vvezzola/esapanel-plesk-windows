@@ -1,0 +1,118 @@
+<?php
+/**
+ * NSP of one Esapanel: activation, its zones and their state.
+ *
+ * @var Zend_View $this
+ */
+$state = $this->state;
+$report = $state['report'];
+$nameServer = (string) ($state['secondary']['name_server'] ?? '');
+?>
+<?php if (! $state['active']): ?>
+    <p><?php echo $this->escape($this->lmsg('nspIntro')); ?></p>
+    <ul>
+        <li><?php echo $this->escape($this->lmsg('nspActivateTransfer')); ?></li>
+        <li><?php echo $this->escape($this->lmsg('nspActivateNs')); ?></li>
+        <li><?php echo $this->escape($this->lmsg('nspActivateLeave')); ?></li>
+    </ul>
+    <?php echo $this->form; ?>
+<?php else: ?>
+    <p>
+        <?php if ($state['secondary'] !== null): ?>
+            <?php echo $this->escape($this->lmsg('nspSecondary', ['server' => $nameServer, 'addresses' => implode(', ', $state['secondary']['addresses'])])); ?><br>
+        <?php endif; ?>
+        <?php if ($report !== null): ?>
+            <?php echo $this->escape($this->lmsg('nspLastRun', ['at' => $report['at'], 'sent' => $report['sent']])); ?>
+            <?php foreach ($report['errors'] as $error): ?>
+                <br><span class="hint-failed"><?php echo $this->escape($error); ?></span>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </p>
+
+    <?php if (! $this->hasSubscriptions): ?>
+        <p><?php echo $this->escape($this->lmsg('nspNoSubscriptions', ['server' => $nameServer])); ?> <a href="<?php echo $this->escape(pm_Context::getActionUrl('index', 'plans') . '?' . http_build_query(['id' => $this->id, 'code' => 'nsp'])); ?>"><?php echo $this->escape($this->lmsg('linkPlans')); ?></a></p>
+    <?php elseif ($state['listed'] === []): ?>
+        <p><?php echo $this->escape($this->lmsg('nspNoZone', ['server' => $nameServer])); ?></p>
+    <?php else: ?>
+        <p><input type="search" id="esapanel-nsp-search" placeholder="<?php echo $this->escape($this->lmsg('search')); ?>"></p>
+        <table class="list" id="esapanel-nsp-zones">
+            <thead>
+                <tr>
+                    <th><?php echo $this->escape($this->lmsg('nspZone')); ?></th>
+                    <th><?php echo $this->escape($this->lmsg('nspSubscription')); ?></th>
+                    <th><?php echo $this->escape($this->lmsg('nspZoneState')); ?></th>
+                    <th><?php echo $this->escape($this->lmsg('nspSerial')); ?></th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($state['listed'] as $name => $listed): $zone = $this->zones[$name] ?? null; ?>
+                <tr>
+                    <td><?php echo $this->escape($name); ?></td>
+                    <td><?php echo $this->escape($listed['label']); ?></td>
+                    <td>
+                        <?php if (isset($this->refused[$name])): ?>
+                            <span class="hint-failed"><?php
+                                $reason = $this->refused[$name];
+                                $known = ['primary', 'taken', 'overlaps', 'limit', 'name', 'server'];
+                                echo $this->escape($this->lmsg('nspRefused', ['reason' => in_array($reason, $known, true) ? $this->lmsg('nspRefused_' . $reason) : $reason]));
+                            ?></span>
+                        <?php elseif ($zone === null): ?>
+                            <?php echo $this->escape($this->lmsg('nspZoneWaiting')); ?>
+                        <?php elseif (! empty($zone['error'])): ?>
+                            <span class="hint-failed"><?php echo $this->escape($zone['error']); ?></span>
+                        <?php elseif (! empty($zone['answering'])): ?>
+                            <?php echo $this->escape($this->lmsg('nspZoneAnswering')); ?>
+                        <?php else: ?>
+                            <?php echo $this->escape($this->lmsg('nspZoneNotYet')); ?>
+                        <?php endif; ?>
+                        <?php if (isset($state['leaving'][$name])): ?>
+                            <br><small><?php echo $this->escape($this->lmsg('nspZoneLeaving', [
+                                'since' => gmdate('Y-m-d H:i', $state['leaving'][$name]) . ' UTC',
+                                'until' => gmdate('Y-m-d H:i', $state['leaving'][$name] + Modules_Esapanel_Nsp::LEAVE_AFTER) . ' UTC',
+                            ])); ?></small>
+                        <?php endif; ?>
+                    </td>
+                    <td><?php echo $this->escape((string) ($zone['serial'] ?? '')); ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <script>
+            document.getElementById('esapanel-nsp-search').addEventListener('input', function () {
+                var text = this.value.toLowerCase();
+                document.querySelectorAll('#esapanel-nsp-zones tbody tr').forEach(function (row) {
+                    row.style.display = row.textContent.toLowerCase().indexOf(text) === -1 ? 'none' : '';
+                });
+            });
+        </script>
+    <?php endif; ?>
+
+    <?php if ($state['without_plan'] !== []): ?>
+        <h3 class="hint-failed"><?php echo $this->escape($this->lmsg('nspWithoutPlanCount', ['count' => count($state['without_plan'])])); ?></h3>
+        <p><?php echo $this->escape($this->lmsg('nspWithoutPlan')); ?></p>
+        <p><?php echo $this->escape(implode(', ', $state['without_plan'])); ?></p>
+    <?php endif; ?>
+
+    <?php if ($state['unconnected'] !== []): ?>
+        <h3 class="hint-failed"><?php echo $this->escape($this->lmsg('nspUnconnectedCount', ['count' => count($state['unconnected'])])); ?></h3>
+        <p><?php echo $this->escape($this->lmsg('nspUnconnected')); ?></p>
+        <ul>
+            <?php foreach ($state['unconnected'] as $zone => $names): ?>
+                <li><?php echo $this->escape($zone); ?>: <?php echo $this->escape(implode(', ', $names)); ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <?php if ($state['without_ns'] !== []): ?>
+        <details>
+            <summary><?php echo $this->escape($this->lmsg('nspWithoutNs')); ?> (<?php echo count($state['without_ns']); ?>)</summary>
+            <p><?php echo $this->escape(implode(', ', $state['without_ns'])); ?></p>
+        </details>
+    <?php endif; ?>
+
+    <p>
+        <a href="<?php echo $this->escape(pm_Context::getActionUrl('index', 'plans') . '?' . http_build_query(['id' => $this->id, 'code' => 'nsp'])); ?>"><?php echo $this->escape($this->lmsg('linkedPlans')); ?></a> ·
+        <a href="<?php echo $this->escape(pm_Context::getActionUrl('index', 'secondaries')); ?>"><?php echo $this->escape($this->lmsg('nspSecondariesTitle')); ?></a> ·
+        <a href="<?php echo $this->escape(pm_Context::getActionUrl('index', 'nsp-off') . '?id=' . rawurlencode($this->id)); ?>"><?php echo $this->escape($this->lmsg('nspOffTitle')); ?></a>
+    </p>
+<?php endif; ?>

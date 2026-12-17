@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module>
+    <id>esapanel</id>
+    <category>dns</category>
+    <name>Esapanel</name>
+    <description>Connects Plesk to an Esapanel: the services of the Esapanel (secondary DNS first) for the subscriptions of Plesk on Windows.</description>
+    <url>https://github.com/vvezzola/esapanel-plesk-windows</url>
+    <version>0.1.0</version>
+    <release>1</release>
+    <vendor>Esalogica</vendor>
+    <plesk_min_version>18.0.61</plesk_min_version>
+</module>

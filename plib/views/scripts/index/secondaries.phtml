@@ -1,0 +1,54 @@
+<?php
+/**
+ * The secondaries of the Esapanel connected, with the number of their zones; a row opens the zones.
+ *
+ * @var Zend_View $this
+ */
+?>
+<p><?php echo $this->escape($this->lmsg('nspSecondariesIntro')); ?></p>
+
+<?php if ($this->rows === []): ?>
+    <p><?php echo $this->escape($this->lmsg('nspNoSecondary')); ?></p>
+<?php else: ?>
+    <table class="list">
+        <thead>
+            <tr>
+                <th><?php echo $this->escape($this->lmsg('nspSecondaryColumn')); ?></th>
+                <th><?php echo $this->escape($this->lmsg('esapanel')); ?></th>
+                <th><?php echo $this->escape($this->lmsg('nspZonesColumn')); ?></th>
+                <th><?php echo $this->escape($this->lmsg('lastSync')); ?></th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($this->rows as $row): $href = $this->escape(pm_Context::getActionUrl('index', 'nsp') . '?id=' . rawurlencode($row['connection']['id'])); ?>
+            <tr style="cursor: pointer" onclick="window.location.href = this.dataset.href" data-href="<?php echo $href; ?>">
+                <td>
+                    <a href="<?php echo $href; ?>"><?php echo $this->escape($row['name_server'] !== '' ? $row['name_server'] : $row['connection']['url']); ?></a>
+                    <?php if (! $row['active']): ?>
+                        <br><small><?php echo $this->escape($this->lmsg('nspOff')); ?> · <?php echo $this->escape($this->lmsg('nspActivateLink')); ?></small>
+                    <?php endif; ?>
+                </td>
+                <td><?php echo $this->escape($row['connection']['url']); ?></td>
+                <td>
+                    <?php echo (int) $row['zones']; ?>
+                    <?php foreach (['leaving' => 'nspLeavingCount', 'refused' => 'nspRefusedCount', 'without_plan' => 'nspWithoutPlanCount', 'unconnected' => 'nspUnconnectedCount'] as $key => $text): ?>
+                        <?php if ($row[$key] > 0): ?>
+                            <br><small<?php echo $key === 'leaving' ? '' : ' class="hint-failed"'; ?>><?php echo $this->escape($this->lmsg($text, ['count' => $row[$key]])); ?></small>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </td>
+                <td>
+                    <?php if ($row['report'] === null): ?>
+                        <?php echo $this->escape($this->lmsg('never')); ?>
+                    <?php else: ?>
+                        <?php echo $this->escape($row['report']['at']); ?>
+                        <?php foreach ($row['report']['errors'] as $error): ?>
+                            <br><small class="hint-failed"><?php echo $this->escape($error); ?></small>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>

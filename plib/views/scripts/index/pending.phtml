@@ -1,0 +1,7 @@
+<?php /** @var Zend_View $this */ ?>
+<p><?php echo $this->escape($this->lmsg('pendingIntro')); ?></p>
+<?php if ($this->hasPending): ?>
+    <?php echo $this->form; ?>
+<?php else: ?>
+    <p><?php echo $this->escape($this->lmsg('noPending')); ?></p>
+<?php endif; ?>

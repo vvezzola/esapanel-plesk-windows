@@ -1,0 +1,44 @@
+<?php
+/**
+ * The modules an Esapanel offers: activate them, then link their plans.
+ *
+ * @var Zend_View $this
+ */
+$url = function (string $action, array $params = []): string {
+    return $this->escape(pm_Context::getActionUrl('index', $action) . '?' . http_build_query(['id' => $this->id] + $params));
+};
+?>
+<p><?php echo $this->escape($this->lmsg('modulesIntro')); ?></p>
+<?php if ($this->modules === []): ?>
+    <p><?php echo $this->escape($this->lmsg('noModules')); ?></p>
+<?php else: ?>
+    <table class="list">
+        <thead>
+            <tr>
+                <th><?php echo $this->escape($this->lmsg('module')); ?></th>
+                <th><?php echo $this->escape($this->lmsg('moduleState')); ?></th>
+                <th><?php echo $this->escape($this->lmsg('linkedPlans')); ?></th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($this->modules as $module): ?>
+            <tr>
+                <td><?php echo $this->escape($module['name']); ?></td>
+                <td><?php echo $this->escape($this->lmsg(! $module['supported'] ? 'moduleLater' : ($module['active'] ? 'moduleOn' : 'moduleOff'))); ?></td>
+                <td>
+                    <?php if ($module['active']): ?>
+                        <a href="<?php echo $url('plans', ['code' => $module['code']]); ?>"><?php echo $this->escape($this->lmsg('linkedPlansCount', ['count' => $module['plans']])); ?></a>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($module['supported']): // Every module has its page, named by its code. ?>
+                        <a href="<?php echo $url($module['code']); ?>"><?php echo $this->escape($this->lmsg($module['active'] ? 'moduleOpen' : 'activate')); ?></a>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>
+<p><a href="<?php echo $this->escape(pm_Context::getBaseUrl()); ?>"><?php echo $this->escape($this->lmsg('backToEsapanel')); ?></a></p>
