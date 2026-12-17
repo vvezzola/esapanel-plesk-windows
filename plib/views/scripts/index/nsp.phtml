@@ -21,9 +21,6 @@ $nameServer = (string) ($state['secondary']['name_server'] ?? '');
         <?php if ($state['secondary'] !== null): ?>
             <?php echo $this->escape($this->lmsg('nspSecondary', ['server' => $nameServer, 'addresses' => implode(', ', $state['secondary']['addresses'])])); ?><br>
         <?php endif; ?>
-        <?php if ($state['transfer_by_hand'] !== []): ?>
-            <span class="hint-failed"><?php echo $this->escape($this->lmsg('nspTransferByHand', ['addresses' => implode(', ', $state['transfer_by_hand'])])); ?></span><br>
-        <?php endif; ?>
         <?php if ($report !== null): ?>
             <?php echo $this->escape($this->lmsg('nspLastRun', ['at' => $report['at'], 'sent' => $report['sent']])); ?>
             <?php foreach ($report['errors'] as $error): ?>

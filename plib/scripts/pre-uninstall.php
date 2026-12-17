@@ -2,8 +2,9 @@
 
 /**
  * Before the removal: no more scheduled tasks, and the addresses of the secondary that the extension added among those
- * allowed to transfer the zones go away, as when NSP is switched off. What was created in the Esapanel stays there.
- * When those addresses cannot be removed, the removal stops: the secondary would keep transferring every zone of Plesk.
+ * allowed to transfer the zones go away, as when NSP is switched off: on Windows the AXFR records it added to the zones.
+ * What was created in the Esapanel stays there. When those addresses cannot be removed, the removal stops: the secondary
+ * would keep transferring the zones of Plesk.
  */
 pm_Context::init('esapanel');
 
@@ -16,11 +17,8 @@ try {
         foreach (array_keys($connections->all()) as $id) {
             $state = $nsp->state($id);
 
-            if ($state['acl_added'] !== []) {
-                (new Modules_Esapanel_Plesk())->disallowTransfer($state['acl_added']);
-                $state['acl_added'] = [];
-                $state['active'] = false;
-                $store->set('nsp.' . $id, $state);
+            if ($state['acl_added'] !== [] || $state['axfr_added'] !== []) {
+                $nsp->deactivate($id, false, new Modules_Esapanel_Plesk());
             }
         }
     });

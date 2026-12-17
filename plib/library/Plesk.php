@@ -338,15 +338,86 @@ class Modules_Esapanel_Plesk
     }
 
     /**
-     * Whether the extension can read and change the addresses allowed to transfer the zones. Not on Windows: its XML
-     * API refuses get_acl, and its command line only rewrites the whole list, which would lose the addresses of the
-     * other secondaries on a mistake. There the administrator adds the addresses of the secondary in the DNS template
-     * of Plesk (Transfer Restrictions), and Plesk writes them into every zone of Microsoft DNS as the servers allowed to
-     * transfer it and the servers it notifies.
+     * Whether the addresses allowed to transfer a zone are those of the zone itself, its AXFR records, instead of one
+     * list for the whole server. So on Windows: Microsoft DNS lets a zone be transferred only by the addresses of its
+     * AXFR records and notifies its changes to them, not to its name servers; the list of Transfer Restrictions only
+     * fills the AXFR records of the zones created after it, and the XML API refuses get_acl.
      */
-    public function managesTransfers(): bool
+    public function transfersByZone(): bool
     {
-        return ! pm_ProductInfo::isWindows();
+        return pm_ProductInfo::isWindows();
+    }
+
+    /**
+     * The AXFR records of the zones of some domains: those of an alias are those of its domain.
+     *
+     * @param  array<string, array{key: string, name: string, webspace_id: int, address: string, parent: string|null, parent_name: string|null}>  $domains  as domains() gives them
+     * @return array<string, array<string, int>> by key of the domain that holds the records (site:<id>), the id of the record by address
+     *
+     * @throws Modules_Esapanel_Exception
+     */
+    public function transferRecords(array $domains): array
+    {
+        $sites = [];
+
+        foreach ($domains as $domain) {
+            $sites[(int) substr($domain['parent'] ?? $domain['key'], strlen('site:'))] = true;
+        }
+
+        $records = [];
+
+        if ($sites === []) {
+            return $records;
+        }
+
+        $filter = implode('', array_map(function (int $id) {
+            return '<site-id>' . $id . '</site-id>';
+        }, array_keys($sites)));
+
+        foreach ($this->call('<dns><get_rec><filter>' . $filter . '</filter></get_rec></dns>')->dns->get_rec->result as $result) {
+            if ($this->nothingFound($result)) {
+                continue;
+            }
+
+            $this->ok($result);
+
+            if ((string) $result->data->type === 'AXFR') {
+                $records['site:' . (int) $result->data->{'site-id'}][strtolower(trim((string) $result->data->value))] = (int) $result->id;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * Allow one address to transfer the zone of a domain, and be notified of its changes.
+     *
+     * @param  string  $source  the key of the domain that holds the records (site:<id>)
+     * @return int the id of the record
+     *
+     * @throws Modules_Esapanel_Exception
+     */
+    public function addTransferRecord(string $source, string $address): int
+    {
+        $result = $this->call('<dns><add_rec><site-id>' . (int) substr($source, strlen('site:')) . '</site-id><type>AXFR</type><host></host><value>'
+            . htmlspecialchars($address, ENT_XML1) . '</value></add_rec></dns>')->dns->add_rec->result;
+        $this->ok($result);
+
+        return (int) $result->id;
+    }
+
+    /**
+     * Remove one AXFR record added by addTransferRecord. One already gone is not an error.
+     *
+     * @throws Modules_Esapanel_Exception
+     */
+    public function removeTransferRecord(int $recordId): void
+    {
+        $result = $this->call('<dns><del_rec><filter><id>' . $recordId . '</id></filter></del_rec></dns>')->dns->del_rec->result;
+
+        if (! $this->nothingFound($result)) {
+            $this->ok($result);
+        }
     }
 
     /**

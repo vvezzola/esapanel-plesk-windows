@@ -66,23 +66,81 @@ function test_activating_allows_the_transfer_and_sends_the_zones_that_name_the_s
     same(['shop.rossi.example'], $state['without_ns']);
 }
 
-function test_on_windows_the_transfer_addresses_are_left_to_the_administrator_and_the_zones_still_go(): void
+/**
+ * @return array<string, mixed> nsp_setup() on a Plesk whose transfer addresses are those of each zone, like Windows
+ */
+function nsp_by_zone(): array
 {
     $s = nsp_setup();
-    $s['plesk']->managesTransfers = false;
+    $s['plesk']->byZone = true;
+    $s['plesk']->acl = [];
+    $s['plesk']->records = ['site:1' => ['192.0.2.1' => 7]];
     $s['nsp']->activate($s['id']);
+
+    return $s;
+}
+
+function test_by_zone_the_secondary_gets_an_axfr_record_in_each_zone_it_takes_and_nothing_else_changes(): void
+{
+    $s = nsp_by_zone();
     $report = $s['nsp']->run($s['id'], $s['plesk']);
     $state = $s['nsp']->state($s['id']);
 
-    same(1, $report['sent']);
     same([], $report['errors']);
     same(['zones' => ['rossi.example'], 'addresses' => ['203.0.113.10']], $s['esapanel']->zones[100]);
-    same(['192.0.2.1'], $s['plesk']->acl, 'the list of Plesk is not touched');
-    same([], $state['acl_added']);
-    same(['198.51.100.53'], $state['transfer_by_hand']);
+    same(['site:1' => ['192.0.2.1' => 7, '198.51.100.53' => 501]], $s['plesk']->records, 'the record of another secondary stays');
+    same(['site:1' => ['198.51.100.53' => 501]], $state['axfr_added']);
+    same([], $s['plesk']->acl);
+}
 
-    $s['nsp']->deactivate($s['id'], true, $s['plesk']);
-    same(['192.0.2.1'], $s['plesk']->acl, 'nor when the secondary is deactivated');
+function test_by_zone_the_record_goes_when_the_zone_leaves_the_secondary_and_one_already_there_is_never_touched(): void
+{
+    $s = nsp_by_zone();
+    $s['plesk']->records['site:3'] = ['198.51.100.53' => 9];
+    $s['nsp']->run($s['id'], $s['plesk'], 1000);
+    $s['plesk']->ns['rossi.example'] = ['ns1.example.com'];
+    $s['nsp']->run($s['id'], $s['plesk'], 2000);
+
+    same(501, $s['plesk']->records['site:1']['198.51.100.53'] ?? null, 'still there while the zone is leaving');
+
+    $s['nsp']->run($s['id'], $s['plesk'], 2000 + Modules_Esapanel_Nsp::LEAVE_AFTER);
+
+    same(['site:1' => ['192.0.2.1' => 7], 'site:3' => ['198.51.100.53' => 9]], $s['plesk']->records, 'gone with the zone; the one the administrator put in csp.example stays');
+    same([], $s['nsp']->state($s['id'])['axfr_added']);
+}
+
+function test_by_zone_an_alias_puts_the_record_in_its_domain(): void
+{
+    $s = nsp_by_zone();
+    $s['plesk']->ns['rossi.example'] = ['ns1.example.com'];
+    $s['plesk']->alias('rossi-alias.example', 'rossi.example');
+    $s['plesk']->ns['rossi-alias.example'] = ['ns1.example.com', 'ns2.example.net'];
+    $s['nsp']->run($s['id'], $s['plesk']);
+
+    same(['rossi-alias.example'], $s['esapanel']->zones[100]['zones']);
+    same(['site:1' => ['198.51.100.53' => 501]], $s['nsp']->state($s['id'])['axfr_added']);
+}
+
+function test_by_zone_a_refused_record_is_reported_and_the_lists_still_go(): void
+{
+    $s = nsp_by_zone();
+    $s['plesk']->recordsRefused = ['site:1'];
+    $report = $s['nsp']->run($s['id'], $s['plesk']);
+
+    same(['rossi.example: Plesk refused a request of its API: add_rec'], $report['errors']);
+    same(['rossi.example'], $s['esapanel']->zones[100]['zones']);
+    same([], $s['nsp']->state($s['id'])['axfr_added']);
+}
+
+function test_by_zone_deactivating_removes_only_the_records_the_extension_added(): void
+{
+    $s = nsp_by_zone();
+    $s['nsp']->run($s['id'], $s['plesk']);
+    $s['nsp']->deactivate($s['id'], false, $s['plesk']);
+
+    same(['site:1' => ['192.0.2.1' => 7]], $s['plesk']->records);
+    same([], $s['nsp']->state($s['id'])['axfr_added']);
+    same(false, $s['nsp']->state($s['id'])['active']);
 }
 
 function test_a_zone_goes_on_the_secondary_when_its_ns_record_is_added(): void
