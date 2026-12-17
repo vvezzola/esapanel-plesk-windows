@@ -7,8 +7,8 @@ It starts from [esapanel-plesk](https://github.com/vvezzola/esapanel-plesk), the
 **Status: in development, not ready for use.** Known differences from Linux, still to handle:
 
 - the XML API of Plesk on Windows refuses `dns/get_acl` ("operator get_acl is not supported"), and its command line has only `server_dns --update-server -add-acl`, which by its help may rewrite the whole list. The extension does not touch the addresses allowed to transfer the zones: the administrator adds those of the secondary in **Tools & Settings › DNS Template › Transfer Restrictions**, and the page of the secondary reminds which ones. Plesk writes that list into every zone of Microsoft DNS as the servers allowed to transfer it and the servers it notifies (seen on Plesk 18.0.69), so the notifications go to those addresses, not to the name servers of the NS records;
-- the connection to the Esapanel trusts the certificate authorities of Windows too, for a PHP without its own file of them;
-- not yet tried on a real Plesk for Windows.
+- the PHP of Plesk on Windows trusts only its own file of certificate authorities (`C:\Program Files (x86)\Plesk\admin\conf\cacert.pem`), not the store of Windows: an Esapanel with a public certificate works; a test Esapanel with a self-signed one works only with its certificate added to that file;
+- Plesk on Windows answers an empty list (no subscriptions, no domains) with a result without an id: it is read as none.
 
 ## What it does
 

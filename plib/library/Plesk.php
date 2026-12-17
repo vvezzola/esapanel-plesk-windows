@@ -157,6 +157,11 @@ class Modules_Esapanel_Plesk
 
             $this->ok($result);
 
+            // None at all: a result without an id.
+            if ((int) $result->id === 0) {
+                continue;
+            }
+
             $info = $result->data->gen_info;
             $subscriptions[(int) $result->id] = [
                 'id' => (int) $result->id,
@@ -189,6 +194,12 @@ class Modules_Esapanel_Plesk
             }
 
             $this->ok($result);
+
+            // None at all: a result without an id.
+            if ((int) $result->id === 0) {
+                continue;
+            }
+
             $domains['site:' . (int) $result->id] = ['name' => strtolower((string) $result->data->gen_info->name), 'webspace_id' => (int) $result->id, 'address' => (string) $result->data->gen_info->dns_ip_address];
         }
 
@@ -198,6 +209,12 @@ class Modules_Esapanel_Plesk
             }
 
             $this->ok($result);
+
+            // None at all: a result without an id.
+            if ((int) $result->id === 0) {
+                continue;
+            }
+
             $info = $result->data->gen_info;
             $domains['site:' . (int) $result->id] = ['name' => strtolower((string) $info->name), 'webspace_id' => (int) $info->{'webspace-id'}, 'address' => (string) $info->dns_ip_address];
         }
@@ -208,6 +225,12 @@ class Modules_Esapanel_Plesk
             }
 
             $this->ok($result);
+
+            // None at all: a result without an id.
+            if ((int) $result->id === 0) {
+                continue;
+            }
+
             $parent = $domains['site:' . (int) $result->info->{'site-id'}] ?? null;
 
             if ($parent !== null) {

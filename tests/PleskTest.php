@@ -130,3 +130,19 @@ function test_a_refused_list_of_resellers_means_none_only_on_an_edition_without_
         pm_License::$resellers = true;
     }
 }
+
+function test_a_plesk_without_domains_has_no_subscriptions_and_no_zones(): void
+{
+    // Plesk 18.0.83 on Windows answers an empty list with a result without an id, not with "object not found".
+    pm_ApiRpc::$answers = [
+        '<webspace><get><filter/><dataset><gen_info/><subscriptions/></dataset></get></webspace>' => '<webspace><get><result><status>ok</status></result></get></webspace>',
+        '<webspace><get><filter/><dataset><gen_info/></dataset></get></webspace>' => '<webspace><get><result><status>ok</status></result></get></webspace>',
+        '<site><get><filter/><dataset><gen_info/></dataset></get></site>' => '<site><get><result><status>ok</status></result></get></site>',
+        '<site-alias><get><filter/></get></site-alias>' => '<site-alias><get><result><status>ok</status></result></get></site-alias>',
+    ];
+    $plesk = new Modules_Esapanel_Plesk();
+
+    same([], $plesk->subscriptions());
+    same([], $plesk->domains());
+    same([], $plesk->nameServersBySubscription());
+}
