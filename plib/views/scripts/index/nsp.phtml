@@ -11,7 +11,7 @@ $nameServer = (string) ($state['secondary']['name_server'] ?? '');
 <?php if (! $state['active']): ?>
     <p><?php echo $this->escape($this->lmsg('nspIntro')); ?></p>
     <ul>
-        <li><?php echo $this->escape($this->lmsg('nspActivateTransfer')); ?></li>
+        <li><?php echo $this->escape($this->lmsg(pm_ProductInfo::isWindows() ? 'nspActivateTransferWindows' : 'nspActivateTransfer')); ?></li>
         <li><?php echo $this->escape($this->lmsg('nspActivateNs')); ?></li>
         <li><?php echo $this->escape($this->lmsg('nspActivateLeave')); ?></li>
     </ul>
@@ -20,6 +20,9 @@ $nameServer = (string) ($state['secondary']['name_server'] ?? '');
     <p>
         <?php if ($state['secondary'] !== null): ?>
             <?php echo $this->escape($this->lmsg('nspSecondary', ['server' => $nameServer, 'addresses' => implode(', ', $state['secondary']['addresses'])])); ?><br>
+        <?php endif; ?>
+        <?php if ($state['transfer_by_hand'] !== []): ?>
+            <span class="hint-failed"><?php echo $this->escape($this->lmsg('nspTransferByHand', ['addresses' => implode(', ', $state['transfer_by_hand'])])); ?></span><br>
         <?php endif; ?>
         <?php if ($report !== null): ?>
             <?php echo $this->escape($this->lmsg('nspLastRun', ['at' => $report['at'], 'sent' => $report['sent']])); ?>

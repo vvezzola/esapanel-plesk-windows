@@ -165,6 +165,11 @@ class Modules_Esapanel_Client
             CURLOPT_FOLLOWLOCATION => false,
         ]);
 
+        // The PHP of Plesk on Windows may have no file of certificate authorities: those of Windows are trusted too.
+        if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+            curl_setopt($handle, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+        }
+
         if ($body !== null) {
             curl_setopt($handle, CURLOPT_POSTFIELDS, $body);
         }

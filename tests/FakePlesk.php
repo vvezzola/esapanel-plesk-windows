@@ -14,6 +14,9 @@ class FakePlesk
     /** @var list<string> */
     public $acl = [];
 
+    /** @var bool false: like Plesk on Windows, the transfer addresses are not read nor changed */
+    public $managesTransfers = true;
+
     /** @var bool */
     public $broken = false;
 
@@ -61,11 +64,20 @@ class FakePlesk
         return $this->domains;
     }
 
+    public function managesTransfers(): bool
+    {
+        return $this->managesTransfers;
+    }
+
     /**
      * @return list<string>
      */
     public function transferAddresses(): array
     {
+        if (! $this->managesTransfers) {
+            throw new RuntimeException('transferAddresses called where Plesk does not manage the transfers');
+        }
+
         return $this->acl;
     }
 
@@ -74,6 +86,10 @@ class FakePlesk
      */
     public function allowTransfer(array $addresses): void
     {
+        if (! $this->managesTransfers && $addresses !== []) {
+            throw new RuntimeException('allowTransfer called where Plesk does not manage the transfers');
+        }
+
         $this->acl = array_values(array_unique(array_merge($this->acl, $addresses)));
     }
 
@@ -82,6 +98,10 @@ class FakePlesk
      */
     public function disallowTransfer(array $addresses): void
     {
+        if (! $this->managesTransfers && $addresses !== []) {
+            throw new RuntimeException('disallowTransfer called where Plesk does not manage the transfers');
+        }
+
         $this->acl = array_values(array_diff($this->acl, $addresses));
     }
 }

@@ -6,9 +6,9 @@ It starts from [esapanel-plesk](https://github.com/vvezzola/esapanel-plesk), the
 
 **Status: in development, not ready for use.** Known differences from Linux, still to handle:
 
-- the XML API of Plesk on Windows refuses `dns/get_acl` ("operator get_acl is not supported"): the addresses allowed to transfer the zones are read and changed another way;
-- how Plesk writes those addresses and the notification list into Microsoft DNS, zone by zone, is to be checked;
-- the PHP of Plesk on Windows may not find the certificate authorities for the connection to the Esapanel.
+- the XML API of Plesk on Windows refuses `dns/get_acl` ("operator get_acl is not supported"), and its command line has only `server_dns --update-server -add-acl`, which by its help may rewrite the whole list. The extension does not touch the addresses allowed to transfer the zones: the administrator adds those of the secondary in **Tools & Settings › DNS Template › Transfer Restrictions**, and the page of the secondary reminds which ones. Plesk writes that list into every zone of Microsoft DNS as the servers allowed to transfer it and the servers it notifies (seen on Plesk 18.0.69), so the notifications go to those addresses, not to the name servers of the NS records;
+- the connection to the Esapanel trusts the certificate authorities of Windows too, for a PHP without its own file of them;
+- not yet tried on a real Plesk for Windows.
 
 ## What it does
 
@@ -57,14 +57,14 @@ The plans linked before version 0.5.0 are kept, each under the modules it has, w
 
 For the subscriptions whose service plan is linked to a plan of the Esapanel with NSP. It needs an Esapanel 1.1 or later, which tells the name of its secondary.
 
-1. Open **Extensions › Esapanel › Secondary DNS (NSP)**: one row for each Esapanel connected that offers it, with its secondary and the number of its domains. Click a row, then activate it. The extension allows the secondary of the Esapanel to transfer the zones of Plesk (the address goes into the transfer list of the DNS settings of Plesk).
-2. A zone goes on the secondary when it has an **NS record with the name of the secondary**, Plesk serves it as primary and its subscription has a plan of the Esapanel with the service: subscriptions, added domains, subdomains with a zone of their own and domain aliases. Add the record to the DNS template of Plesk for every new domain, or to the zones one by one; the customers can add it to their own zones too. The NS record is needed anyway: without it Plesk does not notify the changes to the secondary.
+1. Open **Extensions › Esapanel › Secondary DNS (NSP)**: one row for each Esapanel connected that offers it, with its secondary and the number of its domains. Click a row, then activate it. Then add the addresses of the secondary, shown on the page, in **Tools & Settings › DNS Template › Transfer Restrictions**: on Windows the extension cannot do it.
+2. A zone goes on the secondary when it has an **NS record with the name of the secondary**, Plesk serves it as primary and its subscription has a plan of the Esapanel with the service: subscriptions, added domains, subdomains with a zone of their own and domain aliases. Add the record to the DNS template of Plesk for every new domain, or to the zones one by one; the customers can add it to their own zones too. On Windows the notifications of the changes go to the addresses in Transfer Restrictions, not to the NS records; the NS record is still what puts a zone on the secondary.
 3. Every 5 minutes the extension reads the zones and sends to the Esapanel the list of each subscription when it changed (zones or their addresses); a list with refused zones goes again after 15 minutes, any other once a day. A zone whose NS record goes away leaves the secondary after a day, so that a DNS template applied by mistake does not empty it; a domain deleted in Plesk, or of a subscription that loses the service, leaves at once.
 4. The page of a secondary lists its zones with their state, the zones the Esapanel refused and why, those leaving, the zones that name the secondary but whose plan has no Secondary DNS, the domains of subscriptions with the service without the NS record, and the zones that name another name server of that Esapanel which does not receive the zones from this Plesk.
 
 The zones are never passed on from an Esapanel to its paired secondaries: every Esapanel whose name servers the zones name must be connected directly, each with its own connection.
 
-**Deactivate the secondary DNS** asks whether to leave the zones on the secondary and the subscriptions active, or to withdraw the zones and suspend the subscriptions used only for this module; the transfer addresses the extension added go away. Activated again, the zones that name the secondary go back on it. Removing the extension takes the transfer addresses away too, and stops if Plesk does not let them go.
+**Deactivate the secondary DNS** asks whether to leave the zones on the secondary and the subscriptions active, or to withdraw the zones and suspend the subscriptions used only for this module; the addresses of the secondary stay in the DNS template of Plesk until the administrator removes them. Activated again, the zones that name the secondary go back on it.
 
 ## Requirements
 

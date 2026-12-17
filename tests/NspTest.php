@@ -66,6 +66,25 @@ function test_activating_allows_the_transfer_and_sends_the_zones_that_name_the_s
     same(['shop.rossi.example'], $state['without_ns']);
 }
 
+function test_on_windows_the_transfer_addresses_are_left_to_the_administrator_and_the_zones_still_go(): void
+{
+    $s = nsp_setup();
+    $s['plesk']->managesTransfers = false;
+    $s['nsp']->activate($s['id']);
+    $report = $s['nsp']->run($s['id'], $s['plesk']);
+    $state = $s['nsp']->state($s['id']);
+
+    same(1, $report['sent']);
+    same([], $report['errors']);
+    same(['zones' => ['rossi.example'], 'addresses' => ['203.0.113.10']], $s['esapanel']->zones[100]);
+    same(['192.0.2.1'], $s['plesk']->acl, 'the list of Plesk is not touched');
+    same([], $state['acl_added']);
+    same(['198.51.100.53'], $state['transfer_by_hand']);
+
+    $s['nsp']->deactivate($s['id'], true, $s['plesk']);
+    same(['192.0.2.1'], $s['plesk']->acl, 'nor when the secondary is deactivated');
+}
+
 function test_a_zone_goes_on_the_secondary_when_its_ns_record_is_added(): void
 {
     $s = nsp_setup();

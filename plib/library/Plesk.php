@@ -315,6 +315,18 @@ class Modules_Esapanel_Plesk
     }
 
     /**
+     * Whether the extension can read and change the addresses allowed to transfer the zones. Not on Windows: its XML
+     * API refuses get_acl, and its command line only rewrites the whole list, which would lose the addresses of the
+     * other secondaries on a mistake. There the administrator adds the addresses of the secondary in the DNS template
+     * of Plesk (Transfer Restrictions), and Plesk writes them into every zone of Microsoft DNS as the servers allowed to
+     * transfer it and the servers it notifies.
+     */
+    public function managesTransfers(): bool
+    {
+        return ! pm_ProductInfo::isWindows();
+    }
+
+    /**
      * The addresses allowed to transfer the zones of Plesk.
      *
      * @return list<string>

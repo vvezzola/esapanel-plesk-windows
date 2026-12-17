@@ -53,6 +53,8 @@ class Modules_Esapanel_Nsp
     /**
      * What the extension keeps about NSP for a connection.
      *
+     * - transfer_by_hand: where Plesk does not let the extension change the transfer addresses (Windows), the addresses
+     *   of the secondary that the administrator must add in the DNS template of Plesk;
      * - listed: the zones in the lists, with the id of their subscription of the Esapanel and its label;
      * - leaving: the zones whose NS record went away, with the time it was first missed;
      * - without_plan: the zones with the NS record whose subscription has no plan with NSP;
@@ -62,7 +64,7 @@ class Modules_Esapanel_Nsp
      *   names: the zones are never chained from an Esapanel to its paired secondaries, every Esapanel is connected
      *   directly (decision of 16/12/26).
      *
-     * @return array{active: bool, withdrawn: bool, sent: array<int, array{hash: string, at: int, zones: int}>, acl_added: list<string>, secondary: array{addresses: list<string>, name_server: string, name_servers: list<string>, host: string, at: int}|null, results: array<int, array<string, mixed>>, report: array<string, mixed>|null, listed: array<string, array{subscription: int, label: string}>, leaving: array<string, int>, without_plan: list<string>, without_ns: list<string>, unconnected: array<string, list<string>>}
+     * @return array{active: bool, withdrawn: bool, sent: array<int, array{hash: string, at: int, zones: int}>, acl_added: list<string>, transfer_by_hand: list<string>, secondary: array{addresses: list<string>, name_server: string, name_servers: list<string>, host: string, at: int}|null, results: array<int, array<string, mixed>>, report: array<string, mixed>|null, listed: array<string, array{subscription: int, label: string}>, leaving: array<string, int>, without_plan: list<string>, without_ns: list<string>, unconnected: array<string, list<string>>}
      */
     public function state(string $id): array
     {
@@ -70,7 +72,7 @@ class Modules_Esapanel_Nsp
         $secondary = $this->store->get('secondary.' . $id);
 
         return ($secondary === null ? [] : ['secondary' => $secondary]) + (array) $this->store->get('nsp.' . $id, []) + [
-            'active' => false, 'withdrawn' => false, 'sent' => [], 'acl_added' => [], 'secondary' => null, 'results' => [], 'report' => null,
+            'active' => false, 'withdrawn' => false, 'sent' => [], 'acl_added' => [], 'transfer_by_hand' => [], 'secondary' => null, 'results' => [], 'report' => null,
             'listed' => [], 'leaving' => [], 'without_plan' => [], 'without_ns' => [], 'unconnected' => [],
         ];
     }
@@ -227,9 +229,14 @@ class Modules_Esapanel_Nsp
             $domains = $plesk->domains();
             $servers = $nameServer === '' ? [] : $plesk->nameServers($domains);
 
-            $missing = array_values(array_diff($state['secondary']['addresses'], $plesk->transferAddresses()));
-            $plesk->allowTransfer($missing);
-            $state['acl_added'] = array_values(array_unique(array_merge($state['acl_added'], $missing)));
+            if ($plesk->managesTransfers()) {
+                $missing = array_values(array_diff($state['secondary']['addresses'], $plesk->transferAddresses()));
+                $plesk->allowTransfer($missing);
+                $state['acl_added'] = array_values(array_unique(array_merge($state['acl_added'], $missing)));
+                $state['transfer_by_hand'] = [];
+            } else {
+                $state['transfer_by_hand'] = $state['secondary']['addresses'];
+            }
 
             $lists = [];
 
