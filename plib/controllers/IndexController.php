@@ -48,7 +48,7 @@ class IndexController extends pm_Controller_Action
             'description' => $this->lmsg('customerAccessHint'),
             'value' => ! empty($settings['customer_access']),
         ]);
-        $form->addControlButtons(['cancelHidden' => true, 'sendTitle' => $this->lmsg('save')]);
+        $form->addControlButtons(['hideLegend' => true, 'cancelHidden' => true, 'sendTitle' => $this->lmsg('save')]);
 
         if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
             $this->store->set('settings', ['customer_access' => (bool) $form->getValue('customer_access')] + $settings);
@@ -166,7 +166,7 @@ class IndexController extends pm_Controller_Action
             ]);
         }
 
-        $form->addControlButtons(['sendTitle' => $this->lmsg('save'), 'cancelLink' => pm_Context::getActionUrl('index', 'modules') . '?id=' . rawurlencode($id)]);
+        $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('save'), 'cancelLink' => pm_Context::getActionUrl('index', 'modules') . '?id=' . rawurlencode($id)]);
 
         if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
             $chosen = [];
@@ -213,7 +213,7 @@ class IndexController extends pm_Controller_Action
             ]);
         }
 
-        $form->addControlButtons(['sendTitle' => $this->lmsg('save'), 'cancelLink' => pm_Context::getBaseUrl()]);
+        $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('save'), 'cancelLink' => pm_Context::getBaseUrl()]);
 
         if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
             foreach ($pending as $pleskId => $item) {
@@ -239,7 +239,7 @@ class IndexController extends pm_Controller_Action
     public function syncAction(): void
     {
         $form = new pm_Form_Simple();
-        $form->addControlButtons(['sendTitle' => $this->lmsg('syncNow'), 'cancelLink' => pm_Context::getBaseUrl()]);
+        $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('syncNow'), 'cancelLink' => pm_Context::getBaseUrl()]);
 
         if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
             $results = Modules_Esapanel_Runner::runAll();
@@ -275,7 +275,7 @@ class IndexController extends pm_Controller_Action
         }
 
         $form = new pm_Form_Simple();
-        $form->addControlButtons(['sendTitle' => $this->lmsg('disconnect'), 'cancelLink' => pm_Context::getBaseUrl()]);
+        $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('disconnect'), 'cancelLink' => pm_Context::getBaseUrl()]);
 
         if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
             $this->connections->disconnect($id);
@@ -346,7 +346,7 @@ class IndexController extends pm_Controller_Action
 
         if (! $state['active']) {
             $form = new pm_Form_Simple();
-            $form->addControlButtons(['sendTitle' => $this->lmsg('activate'), 'cancelLink' => pm_Context::getActionUrl('index', 'secondaries')]);
+            $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('activate'), 'cancelLink' => pm_Context::getActionUrl('index', 'secondaries')]);
 
             if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
                 try {
@@ -419,7 +419,7 @@ class IndexController extends pm_Controller_Action
             'multiOptions' => ['leave' => $this->lmsg('nspOffLeave'), 'withdraw' => $this->lmsg('nspOffWithdraw')],
             'value' => 'leave',
         ]);
-        $form->addControlButtons(['sendTitle' => $this->lmsg('deactivate'), 'cancelLink' => pm_Context::getActionUrl('index', 'nsp') . '?id=' . rawurlencode($id)]);
+        $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('deactivate'), 'cancelLink' => pm_Context::getActionUrl('index', 'nsp') . '?id=' . rawurlencode($id)]);
 
         if ($this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
             try {
