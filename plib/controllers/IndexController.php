@@ -62,6 +62,48 @@ class IndexController extends pm_Controller_Action
         }) !== [];
         $this->view->settingsForm = $form;
         $this->view->version = pm_Context::getModuleInfo()->version;
+        $this->view->update = (new Modules_Esapanel_Updates($this->store))->available($this->view->version);
+    }
+
+    /**
+     * Update the extension to the newest version published, with a button: Plesk downloads it and installs it, keeping
+     * the connections and the settings.
+     */
+    public function updateAction(): void
+    {
+        $updates = new Modules_Esapanel_Updates($this->store);
+        $installed = pm_Context::getModuleInfo()->version;
+        $release = null;
+
+        try {
+            $release = $updates->available($installed, true);
+        } catch (Modules_Esapanel_Exception $exception) {
+            $this->_status->addMessage('error', $exception->getMessage());
+        }
+
+        $form = new pm_Form_Simple();
+
+        if ($release !== null) {
+            $form->addControlButtons(['hideLegend' => true, 'sendTitle' => $this->lmsg('updateTo', ['version' => $release['version']]), 'cancelLink' => pm_Context::getBaseUrl()]);
+        }
+
+        if ($release !== null && $this->getRequest()->isPost() && $form->isValid($this->getRequest()->getPost())) {
+            try {
+                $updates->install($release);
+            } catch (Modules_Esapanel_Exception $exception) {
+                $this->refuse($exception->getMessage());
+
+                return;
+            }
+
+            $this->_status->addMessage('info', $this->lmsg('updated', ['version' => $release['version']]));
+            $this->leave('index');
+        }
+
+        $this->view->pageTitle = $this->lmsg('updateTitle');
+        $this->view->installed = $installed;
+        $this->view->release = $release;
+        $this->view->form = $form;
     }
 
     /**

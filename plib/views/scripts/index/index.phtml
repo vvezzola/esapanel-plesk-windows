@@ -10,6 +10,12 @@ $url = function (string $action, array $params = []): string {
 ?>
 <p><img src="<?php echo $this->escape(pm_Context::getBaseUrl() . 'images/esapanel-logo.svg'); ?>" alt="Esapanel" width="176" height="40"></p>
 <p><?php echo $this->escape($this->lmsg('intro')); ?></p>
+<?php if ($this->update !== null): ?>
+    <p>
+        <?php echo $this->escape($this->lmsg('updateAvailable', ['version' => $this->update['version']])); ?>
+        <a class="btn" href="<?php echo $url('update'); ?>"><?php echo $this->escape($this->lmsg('updateButton')); ?></a>
+    </p>
+<?php endif; ?>
 <p>
     <a class="btn" href="<?php echo $url('connect'); ?>"><?php echo $this->escape($this->lmsg('connectTitle')); ?></a>
     <?php if ($this->rows !== []): ?>
@@ -76,4 +82,4 @@ $url = function (string $action, array $params = []): string {
 
 <h3><?php echo $this->escape($this->lmsg('settings')); ?></h3>
 <?php echo $this->settingsForm; ?>
-<p><small><?php echo $this->escape('Esapanel ' . $this->version); ?></small></p>
+<p><small><?php echo $this->escape('Esapanel ' . $this->version); ?> · <a href="<?php echo $url('update'); ?>"><?php echo $this->escape($this->lmsg('updateCheck')); ?></a></small></p>
