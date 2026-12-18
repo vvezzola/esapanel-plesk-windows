@@ -177,8 +177,8 @@ class Modules_Esapanel_Plesk
 
     /**
      * The domains of Plesk whose zone is served by Plesk as primary and switched on: subscriptions, added domains,
-     * subdomains with a zone of their own, domain aliases. Each with the subscription it belongs to and the address its
-     * records point to. A domain whose zone cannot be read stops the whole reading: never half a list.
+     * subdomains with a zone of their own, domain aliases. Each with the subscription it belongs to and the address of
+     * Plesk its zone is transferred from. A domain whose zone cannot be read stops the whole reading: never half a list.
      *
      * @return array<string, array{key: string, name: string, webspace_id: int, address: string, parent: string|null, parent_name: string|null}> by name (parent and parent_name: the key and the name of the domain of an alias)
      *
@@ -218,6 +218,8 @@ class Modules_Esapanel_Plesk
             $info = $result->data->gen_info;
             $domains['site:' . (int) $result->id] = ['name' => strtolower((string) $info->name), 'webspace_id' => (int) $info->{'webspace-id'}, 'address' => (string) $info->dns_ip_address];
         }
+
+        $domains = $this->withServerAddresses($domains);
 
         foreach ($this->call('<site-alias><get><filter/></get></site-alias>')->{'site-alias'}->get->result as $result) {
             if ($this->nothingFound($result)) {
@@ -267,6 +269,92 @@ class Modules_Esapanel_Plesk
         ksort($active);
 
         return $active;
+    }
+
+    /**
+     * The domains with an address of this server. Plesk gives the address the records of a domain point to, which is of
+     * another server when only the DNS is here (its site elsewhere, or a forwarding): the secondary would ask that one
+     * for the zone. Such a domain takes the address most of the others have, or else the first of the server.
+     *
+     * @param  array<string, array{name: string, webspace_id: int, address: string}>  $domains
+     * @return array<string, array{name: string, webspace_id: int, address: string}>
+     *
+     * @throws Modules_Esapanel_Exception
+     */
+    private function withServerAddresses(array $domains): array
+    {
+        if ($domains === []) {
+            return $domains;
+        }
+
+        $own = $this->serverAddresses();
+        $used = [];
+
+        foreach ($domains as $domain) {
+            if (isset($own[self::packed($domain['address'])])) {
+                $used[$domain['address']] = ($used[$domain['address']] ?? 0) + 1;
+            }
+        }
+
+        $usual = $used === [] ? reset($own) : (string) array_search(max($used), $used, true);
+
+        foreach ($domains as $key => $domain) {
+            if (! isset($own[self::packed($domain['address'])])) {
+                $domains[$key]['address'] = $usual;
+            }
+        }
+
+        return $domains;
+    }
+
+    /**
+     * The addresses of this server, also the public ones of those behind a NAT. First those to be reached at: the
+     * public address instead of the private one, IPv4 before IPv6.
+     *
+     * @return non-empty-array<string, string> by address in binary form, as the same IPv6 address can be written in more ways
+     *
+     * @throws Modules_Esapanel_Exception
+     */
+    private function serverAddresses(): array
+    {
+        $result = $this->call('<ip><get/></ip>')->ip->get->result;
+        $this->ok($result);
+        $reached = ['v4' => [], 'v6' => []];
+        $private = [];
+
+        foreach ($result->addresses->ip_info as $info) {
+            $address = trim((string) $info->ip_address);
+            $public = trim((string) $info->public_ip_address);
+
+            if ($public !== '' && $public !== $address) {
+                $private[] = $address;
+                $address = $public;
+            }
+
+            $reached[strpos($address, ':') === false ? 'v4' : 'v6'][] = $address;
+        }
+
+        $addresses = [];
+
+        foreach (array_merge($reached['v4'], $reached['v6'], $private) as $address) {
+            if (self::packed($address) !== '') {
+                $addresses[self::packed($address)] = $address;
+            }
+        }
+
+        if ($addresses === []) {
+            throw Modules_Esapanel_Exception::plesk('Plesk did not tell the addresses of this server.');
+        }
+
+        return $addresses;
+    }
+
+    /**
+     * An address in binary form, empty when it is not an address.
+     */
+    private static function packed(string $address): string
+    {
+        return filter_var($address, FILTER_VALIDATE_IP) === false ? '' : (string) inet_pton($address);
     }
 
     /**

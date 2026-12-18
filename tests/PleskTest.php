@@ -146,3 +146,62 @@ function test_a_plesk_without_domains_has_no_subscriptions_and_no_zones(): void
     same([], $plesk->domains());
     same([], $plesk->nameServersBySubscription());
 }
+
+/**
+ * A Plesk with a domain for each address, whose zones are all primary and switched on.
+ *
+ * @param  array<string, string>  $domains  the address the records of each domain point to, by name
+ * @param  string  $addresses  the addresses of the server, as ip_info elements
+ */
+function plesk_with_addresses(array $domains, string $addresses): Modules_Esapanel_Plesk
+{
+    $webspaces = $ids = $zones = '';
+    $id = 0;
+
+    foreach ($domains as $name => $address) {
+        $id++;
+        $webspaces .= '<result><status>ok</status><id>' . $id . '</id><data><gen_info><name>' . $name . '</name><dns_ip_address>' . $address . '</dns_ip_address></gen_info></data></result>';
+        $ids .= '<site-id>' . $id . '</site-id>';
+        $zones .= '<result><status>ok</status><site-id>' . $id . '</site-id><zone_type>master</zone_type><zone_status>enabled</zone_status></result>';
+    }
+
+    pm_ApiRpc::$answers = [
+        '<webspace><get><filter/><dataset><gen_info/></dataset></get></webspace>' => '<webspace><get>' . $webspaces . '</get></webspace>',
+        '<site><get><filter/><dataset><gen_info/></dataset></get></site>' => '<site><get><result><status>ok</status></result></get></site>',
+        '<site-alias><get><filter/></get></site-alias>' => '<site-alias><get><result><status>ok</status><id>90</id><info><site-id>1</site-id><name>alias.example</name></info></result></get></site-alias>',
+        '<dns><get><filter>' . $ids . '</filter></get></dns>' => '<dns><get>' . $zones . '</get></dns>',
+        '<dns><get><filter><site-alias-id>90</site-alias-id></filter></get></dns>' => '<dns><get><result><status>ok</status><site-alias-id>90</site-alias-id><zone_type>master</zone_type><zone_status>enabled</zone_status></result></get></dns>',
+        '<ip><get/></ip>' => '<ip><get><result><status>ok</status><addresses>' . $addresses . '</addresses></result></get></ip>',
+    ];
+
+    return new Modules_Esapanel_Plesk();
+}
+
+function test_a_domain_with_its_site_elsewhere_is_transferred_from_this_server(): void
+{
+    $server = '<ip_info><ip_address>2001:db8::10</ip_address></ip_info><ip_info><ip_address>203.0.113.9</ip_address></ip_info><ip_info><ip_address>203.0.113.10</ip_address></ip_info>';
+    $domains = plesk_with_addresses(['away.example' => '198.51.100.7', 'one.example' => '203.0.113.10', 'two.example' => '203.0.113.10', 'six.example' => '2001:DB8:0::10', 'other.example' => '203.0.113.9', 'none.example' => ''], $server)->domains();
+
+    same([
+        'alias.example' => '203.0.113.10', 'away.example' => '203.0.113.10', 'none.example' => '203.0.113.10', 'one.example' => '203.0.113.10',
+        'other.example' => '203.0.113.9', 'six.example' => '2001:DB8:0::10', 'two.example' => '203.0.113.10',
+    ], array_map(fn (array $domain) => $domain['address'], $domains), 'the usual address of the server, also for the alias; one of the server stays');
+
+    same('203.0.113.9', plesk_with_addresses(['away.example' => '198.51.100.7'], $server)->domains()['away.example']['address'], 'no other domain: the first IPv4');
+}
+
+function test_behind_a_nat_the_public_address_is_of_this_server_too(): void
+{
+    $server = '<ip_info><ip_address>192.168.0.10</ip_address><public_ip_address>203.0.113.10</public_ip_address></ip_info>';
+
+    same('203.0.113.10', plesk_with_addresses(['away.example' => '198.51.100.7'], $server)->domains()['away.example']['address']);
+    same('203.0.113.10', plesk_with_addresses(['here.example' => '203.0.113.10'], $server)->domains()['here.example']['address']);
+    same('192.168.0.10', plesk_with_addresses(['inside.example' => '192.168.0.10'], $server)->domains()['inside.example']['address']);
+}
+
+function test_without_the_addresses_of_the_server_no_list_is_made(): void
+{
+    fails(function () {
+        plesk_with_addresses(['away.example' => '198.51.100.7'], '')->domains();
+    }, 'did not tell the addresses of this server');
+}
