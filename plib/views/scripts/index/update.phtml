@@ -1,0 +1,19 @@
+<?php
+/**
+ * The update of the extension: the version installed, the newest published, the button.
+ *
+ * @var Zend_View $this
+ */
+?>
+<p><?php echo $this->escape($this->lmsg('updateInstalled', ['version' => $this->installed])); ?></p>
+<?php if ($this->release === null): ?>
+    <p><?php echo $this->escape($this->lmsg('updateNone')); ?></p>
+    <p><a class="btn" href="<?php echo $this->escape(pm_Context::getBaseUrl()); ?>"><?php echo $this->escape($this->lmsg('back')); ?></a></p>
+<?php else: ?>
+    <p>
+        <?php echo $this->escape($this->lmsg('updateAvailable', ['version' => $this->release['version']])); ?>
+        <a href="<?php echo $this->escape($this->release['page']); ?>" target="_blank" rel="noopener"><?php echo $this->escape($this->lmsg('updateNotes')); ?></a>
+    </p>
+    <p><?php echo $this->escape($this->lmsg('updateIntro')); ?></p>
+    <?php echo $this->form; ?>
+<?php endif; ?>
