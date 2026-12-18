@@ -5,7 +5,7 @@
     <name>Esapanel</name>
     <description>Connects Plesk to an Esapanel: the services of the Esapanel (secondary DNS first) for the subscriptions of Plesk on Windows.</description>
     <url>https://github.com/vvezzola/esapanel-plesk-windows</url>
-    <version>0.2.3</version>
+    <version>0.2.4</version>
     <release>1</release>
     <vendor>Esalogica</vendor>
     <plesk_min_version>18.0.61</plesk_min_version>
