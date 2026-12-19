@@ -8,7 +8,8 @@ It starts from [esapanel-plesk](https://github.com/vvezzola/esapanel-plesk), the
 
 - Microsoft DNS has no list of transfer addresses for the whole server: a zone can be transferred only by the addresses of its own **AXFR records**, and its changes are notified to those addresses, not to the name servers of its NS records. The list of **Tools & Settings › DNS Template › Transfer Restrictions** only fills the AXFR records of the zones created after it; the XML API refuses `dns/get_acl`, and `server_dns --update-server -add-acl` needs a recursion setting (it refuses `localnets`) and does not reach the zones that exist. So the extension adds, zone by zone, an AXFR record with each address of the secondary, and removes only the records it added (seen on Plesk 18.0.83);
 - the PHP of Plesk on Windows trusts only its own file of certificate authorities (`C:\Program Files (x86)\Plesk\admin\conf\cacert.pem`), not the store of Windows: an Esapanel with a public certificate works; a test Esapanel with a self-signed one works only with its certificate added to that file;
-- Plesk on Windows answers an empty list (no subscriptions, no domains) with a result without an id: it is read as none.
+- Plesk on Windows answers an empty list (no subscriptions, no domains) with a result without an id: it is read as none;
+- the scheduler of Plesk on Windows takes no steps in a schedule: `*/5` becomes a task run every hour, so the minutes are written one by one (seen on Plesk 18.0.83).
 
 ## What it does
 
